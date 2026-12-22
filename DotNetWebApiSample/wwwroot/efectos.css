@@ -1,0 +1,638 @@
+
+/* =========================================
+   OMEGA XIII - BANKAI PARTICLE SYSTEM
+   ========================================= */
+
+/* CONFIGURACION GENERAL */
+
+.particula {
+    position: absolute;
+    pointer-events: none;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+/* 00 - GOTEI XIII */
+
+.reiatsu {
+    bottom: -20px;
+    width: 4px;
+    height: 4px;
+    background: var(--dorado);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--dorado);
+    animation-name: ascender;
+}
+
+/* 01 - ICHIGO */
+
+.energia {
+    bottom: -30px;
+    width: 18px;
+    height: 35px;
+    background: linear-gradient(#ef4444, #450a0a, #000);
+    clip-path: polygon(50% 0, 100% 60%, 40% 100%, 0 45%);
+    animation-name: ascender;
+}
+
+/* 02 - BYAKUYA */
+
+.sakura {
+    top: -20px;
+    width: 12px;
+    height: 7px;
+    background: linear-gradient(135deg, #fbcfe8, #f472b6);
+    border-radius: 100% 0 100% 0;
+    box-shadow: 0 0 10px #f472b6;
+    animation-name: caer;
+}
+
+/* 03 - HITSUGAYA */
+
+.cristal {
+    top: -30px;
+    width: 12px;
+    height: 22px;
+    background: linear-gradient(135deg, white, #bae6fd, #38bdf8);
+    clip-path: polygon(
+        50% 0,
+        100% 35%,
+        75% 85%,
+        50% 100%,
+        25% 85%,
+        0 35%
+    );
+    animation-name: caer;
+}
+
+/* 04 - YAMAMOTO */
+
+.brasa {
+    bottom: -20px;
+    width: 5px;
+    height: 5px;
+    background: #fbbf24;
+    border-radius: 50%;
+
+    box-shadow:
+        0 0 5px #fbbf24,
+        0 0 12px #f97316,
+        0 0 20px #ef4444;
+
+    animation-name: ascender;
+}
+
+/* 05 - RUKIA */
+
+.nieve {
+    top: -30px;
+    width: 18px;
+    height: 18px;
+    color: #60a5fa;
+    text-shadow: 0 0 8px #bae6fd;
+    animation-name: caer;
+}
+
+.nieve::before {
+    content: "❄";
+    font-size: 18px;
+}
+
+/* 06 - KENPACHI */
+
+.grieta {
+    bottom: -40px;
+    width: 25px;
+    height: 40px;
+    background: #ff2020;
+
+    clip-path: polygon(
+        40% 0,
+        100% 20%,
+        55% 45%,
+        90% 60%,
+        10% 100%,
+        35% 55%,
+        0 40%
+    );
+
+    animation-name: ascender;
+}
+
+/* 07 - UNOHANA */
+
+.sangre {
+    top: -25px;
+    width: 9px;
+    height: 16px;
+    background: linear-gradient(#fb7185, #881337);
+    border-radius: 70% 70% 50% 50%;
+    box-shadow: 0 0 10px #be123c;
+    animation-name: caerRecto;
+}
+
+/* 08 - SHUNSUI */
+
+.sombra {
+    bottom: -100px;
+    width: 100px;
+    height: 100px;
+
+    background: radial-gradient(
+        #a855f7,
+        #581c87,
+        transparent 70%
+    );
+
+    border-radius: 50%;
+    filter: blur(15px);
+    animation-name: niebla;
+}
+
+/* 09 - URAHARA */
+
+.hilo {
+    top: -80px;
+    width: 2px;
+    height: 70px;
+    background: linear-gradient(transparent, #fb7185, transparent);
+    box-shadow: 0 0 8px #fb7185;
+    animation-name: caerRecto;
+}
+
+/* 10 - RENJI */
+
+.hueso {
+    bottom: -30px;
+    width: 15px;
+    height: 30px;
+    background: linear-gradient(#fff7ed, #fdba74);
+
+    clip-path: polygon(
+        0 0,
+        100% 0,
+        75% 30%,
+        75% 70%,
+        100% 100%,
+        0 100%,
+        25% 70%,
+        25% 30%
+    );
+
+    animation-name: ascender;
+}
+
+/* 11 - MAYURI */
+
+.toxina {
+    bottom: -30px;
+    width: 15px;
+    height: 15px;
+
+    background: radial-gradient(
+        #ecfccb,
+        #a3e635,
+        #365314
+    );
+
+    border-radius: 50%;
+    box-shadow: 0 0 15px #a3e635;
+    animation-name: burbujear;
+}
+
+/* 12 - SOI FON */
+
+.destello {
+    bottom: -30px;
+    width: 16px;
+    height: 16px;
+    background: #fde047;
+
+    clip-path: polygon(
+        50% 0,
+        60% 40%,
+        100% 50%,
+        60% 60%,
+        50% 100%,
+        40% 60%,
+        0 50%,
+        40% 40%
+    );
+
+    animation-name: destellar;
+}
+
+/* 13 - KOMAMURA */
+
+.armadura {
+    top: -35px;
+    width: 18px;
+    height: 25px;
+
+    background: linear-gradient(
+        135deg,
+        #fbbf24,
+        #92400e,
+        #451a03
+    );
+
+    clip-path: polygon(
+        15% 0,
+        85% 0,
+        100% 65%,
+        50% 100%,
+        0 65%
+    );
+
+    animation-name: caer;
+}
+
+/* 14 - GIN */
+
+.cuchilla {
+    top: -60px;
+    width: 3px;
+    height: 50px;
+
+    background: linear-gradient(
+        transparent,
+        white,
+        #94a3b8
+    );
+
+    box-shadow: 0 0 10px #cbd5e1;
+    animation-name: corte;
+}
+
+/* 15 - TOSEN */
+
+.oscuridad {
+    bottom: -40px;
+    width: 25px;
+    height: 25px;
+    background: #030305;
+    border: 1px solid #6366f1;
+    border-radius: 50%;
+    box-shadow: 0 0 15px #4338ca;
+    animation-name: burbujear;
+}
+
+/* 16 - SHINJI */
+
+.ilusion {
+    top: -30px;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #d946ef;
+    box-shadow: 0 0 10px #d946ef;
+    animation-name: girar;
+}
+
+.ilusion:nth-child(2n) {
+    border-color: #fde047;
+    border-radius: 50%;
+}
+
+/* 17 - ROSE */
+
+.onda {
+    bottom: -30px;
+    width: 25px;
+    height: 25px;
+    border: 2px solid #d4af37;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #d4af37;
+    animation-name: expandir;
+}
+
+/* 18 - KENSEI */
+
+.viento {
+    top: -30px;
+    width: 65px;
+    height: 3px;
+
+    background: linear-gradient(
+        transparent,
+        #99f6e4,
+        transparent
+    );
+
+    border-radius: 50%;
+    animation-name: corte;
+}
+
+/* 19 - CHOJIRO */
+
+.rayo {
+    top: -60px;
+    width: 15px;
+    height: 45px;
+
+    background: linear-gradient(
+        #ffffff,
+        #facc15,
+        #818cf8
+    );
+
+    clip-path: polygon(
+        60% 0,
+        10% 55%,
+        45% 55%,
+        20% 100%,
+        100% 35%,
+        60% 35%
+    );
+
+    animation-name: descarga;
+}
+
+/* 20 - IKKAKU */
+
+.escama {
+    bottom: -30px;
+    width: 15px;
+    height: 20px;
+
+    background: linear-gradient(
+        #facc15,
+        #ea580c,
+        #7c2d12
+    );
+
+    clip-path: polygon(
+        50% 0,
+        100% 30%,
+        80% 80%,
+        50% 100%,
+        20% 80%,
+        0 30%
+    );
+
+    animation-name: ascender;
+}
+
+/* =========================================
+   MOTORES DE ANIMACION REUTILIZABLES
+   ========================================= */
+
+/* CAIDA CON ROTACION */
+
+@keyframes caer {
+
+    0% {
+        transform: translate(0, -30px)
+                   rotate(0deg)
+                   scale(var(--tamano));
+        opacity: 0;
+    }
+
+    15%, 85% {
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(100px, 115vh)
+                   rotate(720deg)
+                   scale(var(--tamano));
+        opacity: 0;
+    }
+}
+
+/* CAIDA VERTICAL */
+
+@keyframes caerRecto {
+
+    0% {
+        transform: translateY(-50px)
+                   scale(var(--tamano));
+        opacity: 0;
+    }
+
+    20%, 80% {
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translateY(115vh)
+                   scale(var(--tamano));
+        opacity: 0;
+    }
+}
+
+/* PARTICULAS ASCENDENTES */
+
+@keyframes ascender {
+
+    0% {
+        transform: translate(0, 0)
+                   scale(0.5);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    70% {
+        opacity: 0.7;
+    }
+
+    100% {
+        transform: translate(-80px, -115vh)
+                   rotate(180deg)
+                   scale(0.2);
+        opacity: 0;
+    }
+}
+
+/* NIEBLA */
+
+@keyframes niebla {
+
+    0% {
+        transform: translate(0, 0) scale(0.5);
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 0.25;
+    }
+
+    100% {
+        transform: translate(150px, -110vh) scale(2.5);
+        opacity: 0;
+    }
+}
+
+/* BURBUJAS */
+
+@keyframes burbujear {
+
+    0% {
+        transform: translateY(0) scale(0.3);
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 0.8;
+    }
+
+    80% {
+        opacity: 0.5;
+    }
+
+    100% {
+        transform: translate(80px, -115vh) scale(1.5);
+        opacity: 0;
+    }
+}
+
+/* DESTELLOS */
+
+@keyframes destellar {
+
+    0% {
+        transform: translateY(0) scale(0);
+        opacity: 0;
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    50% {
+        transform: translateY(-55vh) scale(1.5);
+        opacity: 0.4;
+    }
+
+    75% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-115vh) scale(0);
+        opacity: 0;
+    }
+}
+
+/* CORTES DIAGONALES */
+
+@keyframes corte {
+
+    0% {
+        transform: translate(150px, -50px)
+                   rotate(45deg);
+        opacity: 0;
+    }
+
+    20%, 80% {
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-250px, 115vh)
+                   rotate(45deg);
+        opacity: 0;
+    }
+}
+
+/* ILUSIONES GIRATORIAS */
+
+@keyframes girar {
+
+    0% {
+        transform: translateY(0)
+                   rotate(0deg)
+                   scale(0.5);
+        opacity: 0;
+    }
+
+    25%, 75% {
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(120px, 115vh)
+                   rotate(1080deg)
+                   scale(1.5);
+        opacity: 0;
+    }
+}
+
+/* ONDAS EXPANSIVAS */
+
+@keyframes expandir {
+
+    0% {
+        transform: translateY(0) scale(0.2);
+        opacity: 0;
+    }
+
+    25% {
+        opacity: 0.7;
+    }
+
+    100% {
+        transform: translateY(-115vh) scale(3);
+        opacity: 0;
+    }
+}
+
+/* DESCARGAS ELECTRICAS */
+
+@keyframes descarga {
+
+    0% {
+        transform: translateY(-50px);
+        opacity: 0;
+    }
+
+    15% {
+        opacity: 1;
+    }
+
+    30% {
+        opacity: 0.15;
+    }
+
+    45% {
+        opacity: 1;
+    }
+
+    60% {
+        opacity: 0.2;
+    }
+
+    80% {
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: translateY(115vh);
+        opacity: 0;
+    }
+}
+
+/* ACCESIBILIDAD */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .particula {
+        display: none;
+        animation: none;
+    }
+}
+
+/* Variaciones de brasas */
+.brasa:nth-child(3n) {
+    width: 8px;
+    height: 8px;
+    background: #f97316;
+}
+
+.brasa:nth-child(5n) {
+    width: 3px;
+    height: 3px;
+    background: #fef3c7;
+}
