@@ -2,6 +2,29 @@
 
 Sistema de gestión de inventario desarrollado con ASP.NET Core Web API, SQL Server y una interfaz web personalizada inspirada en el anime Bleach.
 
+## Capturas de pantalla
+
+### Autenticación JWT
+
+![Inicio de sesión](docs/screenshots/login.webp)
+
+### Dashboard de inventario
+
+![Dashboard](docs/screenshots/dashboard.webp)
+
+### Registro de productos
+
+![Registro de productos](docs/screenshots/registro.webp)
+
+### Personalización visual
+
+El sistema cuenta con 21 temáticas visuales dinámicas, con paletas de colores, emblemas y efectos de partículas personalizados.
+
+| Temática dorada | Temática Byakuya |
+|---|---|
+| ![Tema dorado](docs/screenshots/tema-dorado.webp) | ![Tema Byakuya](docs/screenshots/tema-byakuya.webp) |
+
+
 ## Características
 
 - Registro, consulta, actualización y eliminación de productos.
