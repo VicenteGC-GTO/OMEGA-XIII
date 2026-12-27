@@ -47,6 +47,12 @@
         <li><button type="button" id="menuProductos">Productos</button></li>
         <li><button type="button" id="menuRegistrar">Registrar producto</button></li>
         <li><button type="button" id="menuInventario">Inventario</button></li>
+        <li><button type="button" id="menuVentas">Ventas</button></li>
+        <li>
+    <button type="button" id="menuHistorial">
+        Historial de ventas
+    </button>
+</li>
     </ul>
 </nav>
     <button type="button" id="btnLogout">Cerrar sesión</button>
@@ -120,6 +126,78 @@
         <tbody id="tablaProductos">
         </tbody>
     </table>
+
+</section>
+<section class="products-section" id="seccionVentas">
+
+    <div class="section-header">
+        <h2>Carrito de compras</h2>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Cantidad</th>
+                <th>Subtotal</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody id="tablaCarrito">
+        </tbody>
+    </table>
+
+    <div class="resumen-venta">
+
+        <h3>Total: $<span id="totalVenta">0.00</span></h3>
+
+        <button type="button" id="btnVaciarCarrito">
+            Vaciar carrito
+        </button>
+
+        <button type="button" id="btnConfirmarVenta" disabled>
+            Confirmar venta
+        </button>
+
+        <p id="mensajeVenta" role="status"></p>
+
+    </div>
+
+</section>
+<section class="products-section" id="seccionHistorial">
+
+    <div class="section-header">
+        <h2>Historial de ventas</h2>
+
+        <button type="button" id="btnActualizarHistorial">
+            Actualizar historial
+        </button>
+    </div>
+
+    <div class="resumen-historial">
+
+        <div class="card">
+            <h3>Ventas registradas</h3>
+            <p id="cantidadVentas">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Ingresos totales</h3>
+            <p id="ingresosVentas">$0.00</p>
+        </div>
+
+        <div class="card">
+            <h3>Unidades vendidas</h3>
+            <p id="unidadesVendidas">0</p>
+        </div>
+
+    </div>
+
+    <p id="mensajeHistorial" role="status"></p>
+
+    <div id="listaHistorial"></div>
 
 </section>
 </main>

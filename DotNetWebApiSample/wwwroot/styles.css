@@ -747,3 +747,177 @@ body,
 #btnLogin:disabled { opacity: .6; cursor: wait; }
 .login-card input:focus-visible, #btnLogin:focus-visible, #btnLogout:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 #mensajeLogin { min-height: 1.2em; }
+
+/* =========================================
+   OMEGA XIII - HISTORIAL DE VENTAS
+   ========================================= */
+
+#seccionHistorial {
+    margin-top: 25px;
+}
+
+.resumen-historial {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.resumen-historial .card p {
+    font-size: clamp(20px, 2.5vw, 30px);
+    color: var(--acento);
+    overflow-wrap: anywhere;
+}
+
+#btnActualizarHistorial {
+    background-color: var(--acento-hover);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#btnActualizarHistorial:hover {
+    box-shadow: 0 0 12px var(--acento);
+}
+
+#btnActualizarHistorial:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#listaHistorial {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.venta-historial {
+    background-color: var(--fondo);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.venta-historial summary {
+    padding: 20px;
+    cursor: pointer;
+}
+
+.venta-historial summary:hover {
+    background-color: var(--superficie);
+}
+
+.venta-historial[open] {
+    border-color: var(--acento);
+}
+
+.venta-fecha {
+    display: block;
+    color: var(--texto-secundario);
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.venta-total {
+    color: var(--dorado);
+    font-weight: bold;
+    margin-left: 15px;
+}
+
+.venta-detalles {
+    padding: 15px;
+    overflow-x: auto;
+}
+
+#mensajeHistorial {
+    color: var(--texto-secundario);
+    margin-bottom: 15px;
+}
+
+@media (max-width: 1024px) {
+    .resumen-historial {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .resumen-historial {
+        grid-template-columns: 1fr;
+    }
+
+    .venta-total {
+        display: block;
+        margin: 10px 0 0;
+    }
+}
+
+/* =========================================
+   OMEGA XIII - CARRITO DE COMPRAS
+   ========================================= */
+
+#seccionVentas {
+    margin-top: 25px;
+}
+
+.btn-agregar,
+.btn-cantidad,
+#btnConfirmarVenta,
+#btnVaciarCarrito {
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn-agregar,
+#btnConfirmarVenta {
+    background-color: var(--acento-hover);
+    color: white;
+}
+
+.btn-cantidad,
+#btnVaciarCarrito {
+    background-color: var(--superficie);
+    color: var(--texto);
+}
+
+.btn-agregar,
+.btn-cantidad {
+    margin: 4px;
+}
+
+.btn-agregar:hover:not(:disabled),
+.btn-cantidad:hover:not(:disabled),
+#btnConfirmarVenta:hover:not(:disabled),
+#btnVaciarCarrito:hover:not(:disabled) {
+    border-color: var(--acento);
+    box-shadow: 0 0 10px var(--acento);
+}
+
+.btn-agregar:disabled,
+#btnConfirmarVenta:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#totalVenta {
+    color: var(--dorado);
+    font-size: 26px;
+    font-weight: bold;
+}
+
+#btnConfirmarVenta,
+#btnVaciarCarrito {
+    margin-top: 15px;
+    margin-right: 10px;
+}
+
+#mensajeVenta {
+    color: var(--dorado);
+    margin-top: 15px;
+}

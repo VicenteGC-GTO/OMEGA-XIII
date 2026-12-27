@@ -1,34 +1,38 @@
 let listaProductos = [];
 let soloStockBajo = false;
-async function cargarProductos() {
+let carrito = [];
 
+async function cargarProductos() {
     const respuesta = await fetchAutenticado("/productos");
-    if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+
+    if (!respuesta.ok) {
+        throw new Error(`HTTP ${respuesta.status}`);
+    }
 
     const version = versionSesion;
     const productos = await respuesta.json();
+
     if (version !== versionSesion) return;
 
     listaProductos = productos;
-    
+
     const totalProductos = productos.length;
 
-const totalStock = productos.reduce(
-    (total, producto) => total + producto.stock, 0
-);
+    const totalStock = productos.reduce(
+        (total, producto) => total + producto.stock, 0
+    );
 
-const stockBajo = productos.filter(
-    producto => producto.stock < 10
-).length;
+    const stockBajo = productos.filter(
+        producto => producto.stock < 10
+    ).length;
 
-document.getElementById("totalProductos").textContent = totalProductos;
-
-document.getElementById("totalStock").textContent = totalStock;
-
-document.getElementById("stockBajo").textContent = stockBajo;
+    document.getElementById("totalProductos").textContent = totalProductos;
+    document.getElementById("totalStock").textContent = totalStock;
+    document.getElementById("stockBajo").textContent = stockBajo;
 
     aplicarFiltros();
 }
+
 
 function mostrarProductos(productos) {
 
@@ -95,6 +99,18 @@ btnEditar.className = "btn-editar";
 btnEditar.addEventListener("click", () => {
     editarProducto(producto);
 });
+
+const btnAgregar = document.createElement("button");
+
+btnAgregar.textContent = "Agregar";
+btnAgregar.className = "btn-agregar";
+btnAgregar.disabled = producto.stock <= 0;
+
+btnAgregar.addEventListener("click", () => {
+    agregarAlCarrito(producto);
+});
+
+celdaAcciones.appendChild(btnAgregar);
 
 celdaAcciones.appendChild(btnEditar);
 
@@ -284,18 +300,34 @@ function cerrarSesion(mensaje = "") {
     listaProductos = [];
     soloStockBajo = false;
     productoEditandoId = null;
+
+    carrito = [];
+    mostrarCarrito();
+    document.getElementById("mensajeVenta").textContent = "";
+    solicitudHistorial++;
+mostrarHistorial([]);
+
+document.getElementById("mensajeHistorial").textContent = "";
+document.getElementById("btnActualizarHistorial").disabled = false;
+
     buscador.value = "";
     formProducto.reset();
+
     if (modal.open) modal.close();
+
     mostrarProductos([]);
+
     for (const id of ["totalProductos", "totalStock", "stockBajo"]) {
         document.getElementById(id).textContent = "0";
     }
+
     sidebar.hidden = true;
     contenido.hidden = true;
     pantallaLogin.hidden = false;
+
     formLogin.reset();
     mensajeLogin.textContent = mensaje;
+
     document.getElementById("usuarioLogin").focus();
 }
 
@@ -335,12 +367,19 @@ formLogin.addEventListener("submit", async event => {
         if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
         const datos = await respuesta.json();
         if (typeof datos.token !== "string" || !datos.token) throw new Error("Token ausente");
-        tokenSesion = datos.token;
-        versionSesion++;
-        await cargarProductos();
-        pantallaLogin.hidden = true;
-        sidebar.hidden = false;
-        contenido.hidden = false;
+       tokenSesion = datos.token;
+versionSesion++;
+
+const versionLogin = versionSesion;
+
+await cargarProductos();
+await cargarHistorial();
+
+if (!tokenSesion || versionLogin !== versionSesion) return;
+
+pantallaLogin.hidden = true;
+sidebar.hidden = false;
+contenido.hidden = false;
         formLogin.reset();
         mensajeLogin.textContent = "";
     } catch (error) {
@@ -353,3 +392,421 @@ formLogin.addEventListener("submit", async event => {
 });
 
 document.getElementById("btnLogout").addEventListener("click", () => cerrarSesion("Sesión cerrada."));
+
+// MODULO DE VENTAS
+
+function agregarAlCarrito(producto) {
+
+    const existente = carrito.find(
+        p => p.productoId === producto.id
+    );
+
+    if (existente) {
+
+        if (existente.cantidad >= producto.stock) {
+            alert("Stock insuficiente");
+            return;
+        }
+
+        existente.cantidad++;
+
+    } else {
+
+        if (producto.stock <= 0) {
+            alert("Producto agotado");
+            return;
+        }
+
+        carrito.push({
+            productoId: producto.id,
+            nombre: producto.nombre,
+            precio: producto.precio,
+            cantidad: 1
+        });
+    }
+
+    mostrarCarrito();
+}
+
+function mostrarCarrito() {
+
+    const tabla = document.getElementById("tablaCarrito");
+
+    tabla.innerHTML = "";
+
+    let total = 0;
+
+    carrito.forEach(producto => {
+
+        const fila = document.createElement("tr");
+
+        const subtotal = producto.precio * producto.cantidad;
+
+        total += subtotal;
+
+        const valores = [
+            producto.nombre,
+            `$${producto.precio.toFixed(2)}`,
+            producto.cantidad,
+            `$${subtotal.toFixed(2)}`
+        ];
+
+        valores.forEach(valor => {
+
+            const celda = document.createElement("td");
+
+            celda.textContent = valor;
+
+            fila.appendChild(celda);
+        });
+
+const celdaAcciones = document.createElement("td");
+
+const btnQuitar = document.createElement("button");
+
+btnQuitar.textContent = "Quitar";
+
+btnQuitar.className = "btn-eliminar";
+
+btnQuitar.addEventListener("click", () => {
+
+    quitarDelCarrito(producto.productoId);
+
+});
+
+const btnMenos = document.createElement("button");
+
+btnMenos.textContent = "-";
+btnMenos.className = "btn-cantidad";
+
+btnMenos.addEventListener("click", () => {
+    cambiarCantidad(producto.productoId, -1);
+});
+
+const btnMas = document.createElement("button");
+
+btnMas.textContent = "+";
+btnMas.className = "btn-cantidad";
+
+btnMas.addEventListener("click", () => {
+    cambiarCantidad(producto.productoId, 1);
+});
+
+celdaAcciones.appendChild(btnMenos);
+celdaAcciones.appendChild(btnMas);
+
+celdaAcciones.appendChild(btnQuitar);
+
+fila.appendChild(celdaAcciones);
+
+        tabla.appendChild(fila);
+    });
+
+    document.getElementById("totalVenta").textContent =
+        total.toFixed(2);
+
+    document.getElementById("btnConfirmarVenta").disabled =
+        carrito.length === 0;
+}
+
+function quitarDelCarrito(productoId) {
+
+    carrito = carrito.filter(
+        p => p.productoId !== productoId
+    );
+
+    mostrarCarrito();
+}
+
+function cambiarCantidad(productoId, cambio) {
+
+    const producto = carrito.find(
+        p => p.productoId === productoId
+    );
+
+    const productoInventario = listaProductos.find(
+        p => p.id === productoId
+    );
+
+    if (!producto || !productoInventario) {
+        return;
+    }
+
+    const nuevaCantidad = producto.cantidad + cambio;
+
+    if (nuevaCantidad <= 0) {
+        quitarDelCarrito(productoId);
+        return;
+    }
+
+    if (nuevaCantidad > productoInventario.stock) {
+        alert("Stock insuficiente");
+        return;
+    }
+
+    producto.cantidad = nuevaCantidad;
+
+    mostrarCarrito();
+}
+
+document.getElementById("btnVaciarCarrito")
+    .addEventListener("click", () => {
+
+        carrito = [];
+
+        mostrarCarrito();
+    });
+
+document.getElementById("menuVentas")
+    .addEventListener("click", () => {
+
+        document.getElementById("seccionVentas")
+            .scrollIntoView({ behavior: "smooth" });
+    });
+
+    // REGISTRAR VENTA
+
+let ventaEnProceso = false;
+
+document.getElementById("btnConfirmarVenta")
+    .addEventListener("click", async () => {
+
+        if (carrito.length === 0 || ventaEnProceso) return;
+
+        const confirmar = confirm("¿Deseas confirmar esta venta?");
+
+        if (!confirmar) return;
+
+        const btnConfirmar = document.getElementById("btnConfirmarVenta");
+        const mensajeVenta = document.getElementById("mensajeVenta");
+        const version = versionSesion;
+
+        const nuevaVenta = {
+            productos: carrito.map(producto => ({
+                productoId: producto.productoId,
+                cantidad: producto.cantidad
+            }))
+        };
+
+        ventaEnProceso = true;
+        btnConfirmar.disabled = true;
+        mensajeVenta.textContent = "Procesando venta...";
+
+        try {
+            const respuesta = await fetchAutenticado("/ventas", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(nuevaVenta)
+            });
+
+            if (version !== versionSesion) return;
+
+            if (!respuesta.ok) {
+                const error = await respuesta.json().catch(() => ({}));
+
+                if (version !== versionSesion) return;
+
+                mensajeVenta.textContent =
+                    error.mensaje || "No se pudo registrar la venta.";
+
+                return;
+            }
+
+            carrito = [];
+            mostrarCarrito();
+
+            mensajeVenta.textContent = "Venta registrada correctamente.";
+
+            try {
+                await cargarProductos();
+                    await cargarHistorial();
+
+            } catch (error) {
+                if (version === versionSesion) {
+                    mensajeVenta.textContent =
+                        "Venta registrada, pero no se pudo actualizar el inventario.";
+                }
+
+                console.error(error);
+            }
+
+        } catch (error) {
+            if (version === versionSesion) {
+                mensajeVenta.textContent =
+                    "No se pudo confirmar el resultado. Verifica la venta antes de reintentar.";
+            }
+
+            console.error(error);
+
+        } finally {
+            ventaEnProceso = false;
+            btnConfirmar.disabled = carrito.length === 0;
+        }
+    });
+
+    // =========================================
+// HISTORIAL DE VENTAS
+// =========================================
+
+const formatoMoneda = new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN"
+});
+
+let solicitudHistorial = 0;
+
+async function cargarHistorial() {
+
+    const version = versionSesion;
+    const solicitud = ++solicitudHistorial;
+
+    const mensaje = document.getElementById("mensajeHistorial");
+    const boton = document.getElementById("btnActualizarHistorial");
+
+    boton.disabled = true;
+    mensaje.textContent = "Cargando historial...";
+
+    try {
+
+        const respuesta = await fetchAutenticado("/ventas");
+
+        if (!respuesta.ok) {
+            throw new Error(`HTTP ${respuesta.status}`);
+        }
+
+        const ventas = await respuesta.json();
+
+        if (version !== versionSesion ||
+            solicitud !== solicitudHistorial) return;
+
+        mostrarHistorial(ventas);
+
+        mensaje.textContent = ventas.length === 0
+            ? "No hay ventas registradas."
+            : "";
+
+    } catch (error) {
+
+        if (version === versionSesion &&
+            solicitud === solicitudHistorial) {
+            mensaje.textContent = "No se pudo cargar el historial.";
+        }
+
+        console.error(error);
+
+    } finally {
+
+        if (solicitud === solicitudHistorial) {
+            boton.disabled = false;
+        }
+    }
+}
+
+function mostrarHistorial(ventas) {
+
+    const lista = document.getElementById("listaHistorial");
+
+    lista.innerHTML = "";
+
+    const ingresos = ventas.reduce(
+        (total, venta) => total + venta.total, 0
+    );
+
+    const unidades = ventas.reduce(
+        (total, venta) => total + venta.productos.reduce(
+            (cantidad, producto) => cantidad + producto.cantidad, 0
+        ), 0
+    );
+
+    document.getElementById("cantidadVentas").textContent =
+        ventas.length;
+
+    document.getElementById("ingresosVentas").textContent =
+        formatoMoneda.format(ingresos);
+
+    document.getElementById("unidadesVendidas").textContent =
+        unidades;
+
+    ventas.forEach(venta => {
+
+        const detalle = document.createElement("details");
+        detalle.className = "venta-historial";
+
+        const resumen = document.createElement("summary");
+
+        const titulo = document.createElement("strong");
+        titulo.textContent = `Venta #${venta.ventaId}`;
+
+        const total = document.createElement("span");
+        total.className = "venta-total";
+        total.textContent = formatoMoneda.format(venta.total);
+
+        const fecha = document.createElement("span");
+        fecha.className = "venta-fecha";
+        fecha.textContent = new Date(
+            venta.fechaVenta
+        ).toLocaleString("es-MX");
+
+        resumen.append(titulo, total, fecha);
+
+        const contenedor = document.createElement("div");
+        contenedor.className = "venta-detalles";
+
+        const tabla = document.createElement("table");
+
+        const encabezado = tabla.createTHead();
+        const filaEncabezado = encabezado.insertRow();
+
+        const columnas = [
+            "Producto",
+            "Cantidad",
+            "Precio unitario",
+            "Subtotal"
+        ];
+
+        columnas.forEach(columna => {
+            const th = document.createElement("th");
+            th.textContent = columna;
+            filaEncabezado.appendChild(th);
+        });
+
+        const cuerpo = tabla.createTBody();
+
+        venta.productos.forEach(producto => {
+
+            const fila = cuerpo.insertRow();
+
+            const valores = [
+                producto.nombre,
+                producto.cantidad,
+                formatoMoneda.format(producto.precioUnitario),
+                formatoMoneda.format(producto.subtotal)
+            ];
+
+            valores.forEach(valor => {
+                const celda = fila.insertCell();
+                celda.textContent = valor;
+            });
+        });
+
+        contenedor.appendChild(tabla);
+
+        detalle.append(resumen, contenedor);
+
+        lista.appendChild(detalle);
+    });
+}
+
+document.getElementById("btnActualizarHistorial")
+    .addEventListener("click", cargarHistorial);
+
+document.getElementById("menuHistorial")
+    .addEventListener("click", () => {
+
+        document.getElementById("seccionHistorial")
+            .scrollIntoView({ behavior: "smooth" });
+
+        cargarHistorial();
+    });
