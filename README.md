@@ -8,13 +8,48 @@ Sistema de gestión de inventario y ventas desarrollado con ASP.NET Core Web API
 
 ![Inicio de sesión](docs/screenshots/login.webp)
 
-### Dashboard de inventario
+### Versión de escritorio
 
-![Dashboard](docs/screenshots/dashboard.webp)
+#### Dashboard general
 
-### Registro de productos
+![Dashboard con indicadores y gráficas](docs/screenshots/desktop-dashboard.webp)
+
+#### Catálogo de productos
+
+![Catálogo de productos](docs/screenshots/desktop-productos.webp)
+
+#### Control de inventario
+
+![Control de inventario](docs/screenshots/desktop-inventario.webp)
+
+#### Punto de venta
+
+![Catálogo de venta y carrito](docs/screenshots/desktop-ventas.webp)
+
+#### Historial de ventas
+
+![Historial con filtros y detalles](docs/screenshots/desktop-historial.webp)
+
+### Versión móvil
+
+| Dashboard | Productos | Inventario |
+|---|---|---|
+| ![Dashboard móvil](docs/screenshots/responsive-dashboard.webp) | ![Productos móvil](docs/screenshots/responsive-productos.webp) | ![Inventario móvil](docs/screenshots/responsive-inventario.webp) |
+
+| Punto de venta | Carrito | Historial |
+|---|---|---|
+| ![Ventas móvil](docs/screenshots/responsive-ventas.webp) | ![Carrito móvil](docs/screenshots/responsive-carrito.webp) | ![Historial móvil](docs/screenshots/responsive-historial.webp) |
+
+### Capturas anteriores
+
+<details>
+<summary>Ver dashboard original y registro de productos</summary>
+
+![Dashboard original](docs/screenshots/dashboard.webp)
 
 ![Registro de productos](docs/screenshots/registro.webp)
+
+</details>
 
 ### Personalización visual
 
@@ -26,16 +61,27 @@ El sistema cuenta con 21 temáticas visuales dinámicas, con paletas de colores,
 
 ## Características
 
+### Dashboard y navegación
+
+- Seis indicadores de inventario y ventas.
+- Gráfica de distribución de existencias por disponibilidad.
+- Ranking de los cinco productos más vendidos por unidades.
+- Navegación entre módulos sin recargar la página.
+
 ### Gestión de inventario
 
 - Registro, consulta, actualización y eliminación de productos.
 - Dashboard con indicadores de inventario.
 - Búsqueda y filtrado de productos.
-- Alertas de stock bajo.
+- Alertas de stock bajo y productos agotados.
+- Filtros por tipo y disponibilidad.
+- Indicadores de valor del inventario a precio de venta, unidades y alertas.
+- Barras visuales de existencias.
 - Actualización automática de existencias.
 
 ### Gestión de ventas
 
+- Catálogo de venta con búsqueda y disponibilidad ajustada a las cantidades del carrito.
 - Carrito de compras.
 - Modificación de cantidades y eliminación de productos del carrito.
 - Cálculo automático de importes.
@@ -48,6 +94,15 @@ El sistema cuenta con 21 temáticas visuales dinámicas, con paletas de colores,
 - Historial de ventas con detalles por producto.
 - Indicadores de ingresos, ventas y unidades vendidas.
 - Conservación del precio unitario registrado en cada venta.
+
+### Historial y experiencia de usuario
+
+- Filtros de ventas por intervalo de fechas, producto o número de venta.
+- Ordenamiento por fecha e importe.
+- Indicadores calculados sobre las ventas filtradas, independientes del dashboard general.
+- Detalles desplegables de cada transacción.
+- Menú móvil plegable, tarjetas adaptables y desplazamiento horizontal dentro de las tablas.
+- 21 temas visuales dinámicos.
 
 ### Seguridad y calidad
 
@@ -286,9 +341,11 @@ $password = Read-Host "Contraseña de desarrollo"
 dotnet user-secrets set "Auth:Password" "$password"
 Remove-Variable password
 
-$key = [Convert]::ToBase64String(
-    [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
-)
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+$key = [Convert]::ToBase64String($bytes)
+Remove-Variable bytes, rng
 
 dotnet user-secrets set "Jwt:Key" "$key"
 Remove-Variable key
@@ -318,7 +375,7 @@ Desde la raíz del repositorio:
 dotnet test OmegaXIII.Tests/OmegaXIII.Tests.csproj
 ```
 
-### Resultados verificados
+### Resultados de la última ejecución registrada
 
 | Categoría | Pruebas superadas |
 |---|---:|
@@ -359,7 +416,7 @@ El porcentaje de pruebas superadas no representa una medición de cobertura de c
 - Almacenamiento seguro de contraseñas mediante hashing.
 - Pruebas de integración con SQL Server.
 - Pruebas de concurrencia en ventas.
-- Paginación y filtrado del historial.
+- Paginación y filtrado del historial desde el servidor (actualmente los filtros se aplican en el cliente).
 - Reportes de ventas por periodo.
 - Exportación de información.
 - Medición de cobertura de código.

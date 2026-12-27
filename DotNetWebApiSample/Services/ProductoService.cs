@@ -60,20 +60,46 @@ public class ProductoService : IProductoService
     }
 
     public async Task<bool> EliminarProducto(int id)
+{
+    var producto = await _context.Productos
+        .FirstOrDefaultAsync(p => p.Id == id);
+
+    if (producto == null)
     {
-        var producto = await _context.Productos.FirstOrDefaultAsync(p => p.Id == id);
-
-        if (producto == null)
-        {
-            return false;
-        }
-
-        _context.Productos.Remove(producto);
-
-        await _context.SaveChangesAsync();
-
-        return true;
+        return false;
     }
+
+    bool tieneVentas = await _context.DetalleVentas
+        .AnyAsync(d => d.ProductoId == id);
+
+    if (tieneVentas)
+    {
+        throw new InvalidOperationException(
+            "No se puede eliminar el producto porque está asociado a una venta."
+        );
+    }
+
+    _context.Productos.Remove(producto);
+
+    try
+    {
+        await _context.SaveChangesAsync();
+    }
+    catch (DbUpdateException ex) when (
+        ex.InnerException is Microsoft.Data.SqlClient.SqlException sql
+        && sql.Number == 547)
+    {
+        _context.Entry(producto).State = EntityState.Unchanged;
+
+        throw new InvalidOperationException(
+            "No se puede eliminar el producto porque tiene registros asociados.",
+            ex
+        );
+    }
+
+    return true;
+}
+
     private bool ValidarProducto(Producto producto)
     {
         if (producto.Precio <= 0)

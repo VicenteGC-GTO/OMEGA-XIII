@@ -299,4 +299,83 @@ public class ProductoServiceTests
         Assert.Equal(450m, guardado.Precio);
         Assert.Equal(20, guardado.Stock);
     }
+    [Fact]
+public async Task EliminarProducto_ConVentas_DebeRechazar()
+{
+    // Arrange
+    using var contexto = CrearContexto();
+
+    var servicio = new ProductoService(contexto);
+
+    var producto = await servicio.CrearProducto(new Producto
+    {
+        Nombre = "Creatina",
+        Tipo = "Suplemento",
+        Precio = 450m,
+        Stock = 20
+    });
+
+    Assert.NotNull(producto);
+
+    var venta = new Venta
+    {
+        FechaVenta = DateTime.Now
+    };
+
+    contexto.Ventas.Add(venta);
+    await contexto.SaveChangesAsync();
+
+    contexto.DetalleVentas.Add(new DetalleVenta
+    {
+        VentaId = venta.VentaId,
+        ProductoId = producto.Id,
+        Cantidad = 2,
+        PrecioUnitario = 450m
+    });
+
+    await contexto.SaveChangesAsync();
+
+    contexto.ChangeTracker.Clear();
+
+    // Act
+    var excepcion = await Assert.ThrowsAsync<
+        InvalidOperationException>(
+        () => servicio.EliminarProducto(producto.Id)
+    );
+
+    // Assert
+    Assert.Contains("asociado a una venta", excepcion.Message);
+
+    Assert.Single(contexto.Productos);
+    Assert.Single(contexto.Ventas);
+    Assert.Single(contexto.DetalleVentas);
+}
+
+[Fact]
+public async Task EliminarProducto_SinVentas_DebePermitirEliminar()
+{
+    // Arrange
+    using var contexto = CrearContexto();
+
+    var servicio = new ProductoService(contexto);
+
+    var producto = await servicio.CrearProducto(new Producto
+    {
+        Nombre = "Guantes",
+        Tipo = "Accesorio",
+        Precio = 250m,
+        Stock = 10
+    });
+
+    Assert.NotNull(producto);
+
+    // Act
+    bool eliminado = await servicio.EliminarProducto(producto.Id);
+
+    // Assert
+    Assert.True(eliminado);
+    Assert.Empty(contexto.Productos);
+    Assert.Empty(contexto.DetalleVentas);
+}
+
 }

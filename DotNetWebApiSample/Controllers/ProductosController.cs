@@ -86,15 +86,28 @@ public class ProductosController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> EliminarProducto(int id)
+public async Task<IActionResult> EliminarProducto(int id)
 {
+    try
+    {
         bool eliminado = await _servicio.EliminarProducto(id);
 
         if (!eliminado)
         {
-            return NotFound();
+            return NotFound(new
+            {
+                mensaje = "El producto no existe."
+            });
         }
 
         return NoContent();
     }
+    catch (InvalidOperationException ex)
+    {
+        return Conflict(new
+        {
+            mensaje = ex.Message
+        });
+    }
+}
 }

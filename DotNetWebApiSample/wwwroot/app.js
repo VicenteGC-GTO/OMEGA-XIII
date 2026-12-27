@@ -1,6 +1,88 @@
 let listaProductos = [];
-let soloStockBajo = false;
 let carrito = [];
+
+// ESTADISTICAS DEL INVENTARIO
+
+function actualizarGraficaInventario(productos) {
+
+    const total = productos.length;
+
+    const disponibles = productos.filter(
+        p => p.stock >= 10
+    ).length;
+
+    const stockBajo = productos.filter(
+        p => p.stock > 0 && p.stock < 10
+    ).length;
+
+    const agotados = productos.filter(
+        p => p.stock === 0
+    ).length;
+
+    document.getElementById("graficaTotal").textContent =
+        total;
+
+    document.getElementById("cantidadDisponibles").textContent =
+        disponibles;
+
+    document.getElementById("cantidadStockBajo").textContent =
+        stockBajo;
+
+    document.getElementById("cantidadAgotados").textContent =
+        agotados;
+
+    const grafica = document.getElementById("graficaInventario");
+
+    if (total === 0) {
+        grafica.style.background = "var(--borde)";
+        return;
+    }
+
+    const porcentajeDisponibles = disponibles / total * 100;
+
+    const porcentajeStockBajo =
+        (disponibles + stockBajo) / total * 100;
+
+    grafica.style.background = `conic-gradient(
+        #4ade80 0% ${porcentajeDisponibles}%,
+        #fbbf24 ${porcentajeDisponibles}% ${porcentajeStockBajo}%,
+        #ef4444 ${porcentajeStockBajo}% 100%
+    )`;
+}
+
+// INDICADORES DEL MODULO DE INVENTARIO
+
+function actualizarIndicadoresInventario(productos) {
+
+    const valor = productos.reduce(
+        (total, p) => total + p.precio * p.stock, 0
+    );
+
+    const unidades = productos.reduce(
+        (total, p) => total + p.stock, 0
+    );
+
+    const bajos = productos.filter(
+        p => p.stock > 0 && p.stock < 10
+    ).length;
+
+    const agotados = productos.filter(
+        p => p.stock === 0
+    ).length;
+
+    document.getElementById("inventarioValor").textContent =
+        formatoMoneda.format(valor);
+
+    document.getElementById("inventarioUnidades").textContent =
+        unidades;
+
+    document.getElementById("inventarioBajo").textContent =
+        bajos;
+
+    document.getElementById("inventarioAgotados").textContent =
+        agotados;
+}
+
 
 async function cargarProductos() {
     const respuesta = await fetchAutenticado("/productos");
@@ -16,6 +98,9 @@ async function cargarProductos() {
 
     listaProductos = productos;
 
+sincronizarCarrito();
+    actualizarFiltroTipos();
+
     const totalProductos = productos.length;
 
     const totalStock = productos.reduce(
@@ -28,9 +113,14 @@ async function cargarProductos() {
 
     document.getElementById("totalProductos").textContent = totalProductos;
     document.getElementById("totalStock").textContent = totalStock;
-    document.getElementById("stockBajo").textContent = stockBajo;
+   document.getElementById("stockBajo").textContent = stockBajo;
+
+    actualizarGraficaInventario(productos);
+
+    actualizarIndicadoresInventario(productos);
 
     aplicarFiltros();
+    mostrarCarrito();
 }
 
 
@@ -38,7 +128,23 @@ function mostrarProductos(productos) {
 
     const tabla = document.getElementById("tablaProductos");
 
-tabla.innerHTML = "";
+    tabla.innerHTML = "";
+
+    if (productos.length === 0) {
+
+    const fila = document.createElement("tr");
+    const celda = document.createElement("td");
+
+    celda.colSpan = 7;
+    celda.className = "catalogo-vacio";
+
+    celda.textContent = "No se encontraron productos.";
+
+    fila.appendChild(celda);
+    tabla.appendChild(fila);
+
+    return;
+}
 
 productos.forEach(producto => {
 
@@ -53,10 +159,45 @@ productos.forEach(producto => {
         
     ];
 
-    valores.forEach(valor => {
-        const celda = document.createElement("td");
+     valores.forEach((valor, indice) => {
+
+    const celda = document.createElement("td");
+
+    if (indice === 4 && vistaActual === "inventario") {
+
+        const cantidad = document.createElement("strong");
+        cantidad.textContent = `${producto.stock} uds.`;
+
+        const barra = document.createElement("div");
+        barra.className = "stock-barra";
+
+        const progreso = document.createElement("div");
+        progreso.className = "stock-progreso";
+
+        const porcentaje = Math.min(
+            producto.stock / 30 * 100, 100
+        );
+
+        progreso.style.width = `${porcentaje}%`;
+
+        if (producto.stock === 0) {
+            barra.classList.add("barra-agotada");
+        } else if (producto.stock < 10) {
+            progreso.classList.add("barra-baja");
+        } else {
+            progreso.classList.add("barra-disponible");
+        }
+
+        barra.appendChild(progreso);
+
+        celda.append(cantidad, barra);
+
+    } else {
+
         celda.textContent = valor;
-        fila.appendChild(celda);
+    }
+
+    fila.appendChild(celda);
     });
     
     const celdaEstado = document.createElement("td");
@@ -110,11 +251,21 @@ btnAgregar.addEventListener("click", () => {
     agregarAlCarrito(producto);
 });
 
-celdaAcciones.appendChild(btnAgregar);
+celdaAcciones.className = "acciones-producto";
 
-celdaAcciones.appendChild(btnEditar);
+if (vistaActual === "ventas") {
 
-celdaAcciones.appendChild(btnEliminar);
+    celdaAcciones.appendChild(btnAgregar);
+
+} else if (vistaActual === "productos") {
+
+    celdaAcciones.appendChild(btnEditar);
+    celdaAcciones.appendChild(btnEliminar);
+
+} else if (vistaActual === "inventario") {
+
+    celdaAcciones.appendChild(btnEditar);
+}
 
 fila.appendChild(celdaAcciones);
 
@@ -191,31 +342,55 @@ formProducto.addEventListener("submit", async (event) => {
         console.error(error);
     }
 });
+
 async function eliminarProducto(id) {
 
-    const confirmar = confirm("¿Deseas eliminar este producto?");
+    const confirmar = confirm(
+        "¿Deseas eliminar este producto?"
+    );
 
-    if (!confirmar) {
-        return;
-    }
+    if (!confirmar) return;
+
+    const version = versionSesion;
 
     try {
-        const respuesta = await fetchAutenticado(`/productos/${id}`, {
-            method: "DELETE"
-        });
+
+        const respuesta = await fetchAutenticado(
+            `/productos/${id}`, {
+                method: "DELETE"
+            }
+        );
+
+        if (version !== versionSesion) return;
 
         if (!respuesta.ok) {
-            alert("No se pudo eliminar el producto");
+
+            const error = await respuesta.json()
+                .catch(() => ({}));
+
+            if (version !== versionSesion) return;
+
+            alert(
+                error.mensaje ||
+                "No se pudo eliminar el producto."
+            );
+
             return;
         }
 
         await cargarProductos();
 
     } catch (error) {
+
         console.error(error);
-        if (tokenSesion) alert("Ocurrió un error durante la operación");
+
+        if (version === versionSesion && tokenSesion) {
+
+            alert("Ocurrió un error durante la operación.");
+        }
     }
 }
+
 function editarProducto(producto) {
 
     productoEditandoId = producto.id;
@@ -233,56 +408,221 @@ function editarProducto(producto) {
 }
 const buscador = document.getElementById("buscarProducto");
 
+const filtroTipo = document.getElementById("filtroTipo");
+
+const filtroDisponibilidad =
+    document.getElementById("filtroDisponibilidad");
+
+filtroDisponibilidad.addEventListener("change", aplicarFiltros);
+
+function actualizarFiltroTipos() {
+
+    const seleccionActual = filtroTipo.value;
+
+    const tipos = [...new Set(
+        listaProductos.map(producto => producto.tipo)
+    )].sort((a, b) => a.localeCompare(b, "es"));
+
+    filtroTipo.replaceChildren(
+        new Option("Todos los tipos", "")
+    );
+
+    tipos.forEach(tipo => {
+        filtroTipo.add(new Option(tipo, tipo));
+    });
+
+    filtroTipo.value = tipos.includes(seleccionActual)
+        ? seleccionActual
+        : "";
+}
+
 function aplicarFiltros() {
+
     const texto = buscador.value.toLowerCase().trim();
-    mostrarProductos(listaProductos.filter(producto =>
-        (!soloStockBajo || producto.stock < 10) &&
+
+    const tipoSeleccionado = filtroTipo.value;
+
+    const productosBase = listaProductos.filter(producto => {
+
+    if (vistaActual !== "inventario") {
+        return true;
+    }
+
+    switch (filtroDisponibilidad.value) {
+
+        case "disponibles":
+            return producto.stock >= 10;
+
+        case "bajo":
+            return producto.stock > 0 && producto.stock < 10;
+
+        case "agotados":
+            return producto.stock === 0;
+
+        default:
+            return true;
+    }
+});
+
+
+    const productosFiltrados = productosBase.filter(producto =>
+
+        (!tipoSeleccionado ||
+            producto.tipo === tipoSeleccionado) &&
+
         (producto.nombre.toLowerCase().includes(texto) ||
          producto.tipo.toLowerCase().includes(texto))
-    ));
+    );
+
+    mostrarProductos(productosFiltrados);
+
+    document.getElementById("contadorProductos").textContent =
+        `Mostrando ${productosFiltrados.length} de ${productosBase.length} productos`;
 }
+
 buscador.addEventListener("input", aplicarFiltros);
 
-// NAVEGACION DEL MENU
+filtroTipo.addEventListener("change", aplicarFiltros);
 
-document.getElementById("menuDashboard")
+document.getElementById("btnLimpiarFiltros")
     .addEventListener("click", () => {
 
         buscador.value = "";
-        soloStockBajo = false;
-        aplicarFiltros();
+        filtroTipo.value = "";
 
-        document.querySelector(".header")
-            .scrollIntoView({ behavior: "smooth" });
+        filtroDisponibilidad.value = "todos";
+
+        aplicarFiltros();
+    });
+
+// NAVEGACION DINAMICA ENTRE VISTAS
+
+let vistaActual = "dashboard";
+
+const vistas = {
+    dashboard: {
+        titulo: "Dashboard",
+        descripcion: "Resumen general del inventario",
+        secciones: ["seccionDashboard"],
+        menu: "menuDashboard"
+    },
+    productos: {
+        titulo: "Productos",
+        descripcion: "Administración del catálogo de productos",
+        secciones: ["seccionProductos"],
+        menu: "menuProductos"
+    },
+    inventario: {
+    titulo: "Inventario",
+    descripcion: "Control y supervisión de existencias",
+    secciones: ["seccionInventario", "seccionProductos"],
+    menu: "menuInventario"
+},
+    ventas: {
+    titulo: "Punto de venta",
+    descripcion: "Selecciona productos y registra nuevas ventas",
+    secciones: ["seccionVentas"],
+    menu: "menuVentas"
+},
+    historial: {
+        titulo: "Historial de ventas",
+        descripcion: "Consulta las ventas e ingresos registrados",
+        secciones: ["seccionHistorial"],
+        menu: "menuHistorial"
+    }
+};
+
+function cambiarVista(nombreVista) {
+
+    const vista = vistas[nombreVista];
+
+    if (!vista) return;
+
+    vistaActual = nombreVista;
+
+    const secciones = [
+    "seccionDashboard",
+    "seccionInventario",
+    "seccionProductos",
+    "seccionVentas",
+    "seccionHistorial"
+];
+
+    secciones.forEach(id => {
+        document.getElementById(id).hidden =
+            !vista.secciones.includes(id);
+    });
+
+    document.getElementById("tituloVista").textContent =
+        vista.titulo;
+
+    document.getElementById("descripcionVista").textContent =
+        vista.descripcion;
+
+    Object.values(vistas).forEach(configuracion => {
+
+        const opcion = document.getElementById(
+            configuracion.menu
+        );
+
+        opcion.classList.remove("menu-activo");
+        opcion.removeAttribute("aria-current");
+    });
+
+    const opcionActiva = document.getElementById(vista.menu);
+
+    opcionActiva.classList.add("menu-activo");
+    opcionActiva.setAttribute("aria-current", "page");
+
+    buscador.value = "";
+filtroTipo.value = "";
+
+btnNuevo.hidden = nombreVista !== "productos";
+
+filtroDisponibilidad.value = "todos";
+
+    aplicarFiltros();
+
+    if (nombreVista === "ventas") {
+    buscarVenta.value = "";
+    mostrarCarrito();
+}
+
+    establecerMenuMovil(false);
+
+window.scrollTo(0, 0);
+}
+
+document.getElementById("menuDashboard")
+    .addEventListener("click", () => {
+        cambiarVista("dashboard");
     });
 
 document.getElementById("menuProductos")
     .addEventListener("click", () => {
-
-        buscador.value = "";
-        soloStockBajo = false;
-        aplicarFiltros();
-
-        document.querySelector(".products-section")
-            .scrollIntoView({ behavior: "smooth" });
+        cambiarVista("productos");
     });
 
 document.getElementById("menuRegistrar")
     .addEventListener("click", () => {
-
+        cambiarVista("productos");
         btnNuevo.click();
     });
 
 document.getElementById("menuInventario")
     .addEventListener("click", () => {
+        cambiarVista("inventario");
+    });
 
-        buscador.value = "";
+document.getElementById("menuVentas")
+    .addEventListener("click", () => {
+        cambiarVista("ventas");
+    });
 
-        soloStockBajo = true;
-        aplicarFiltros();
-
-        document.querySelector(".products-section")
-            .scrollIntoView({ behavior: "smooth" });
+document.getElementById("menuHistorial")
+    .addEventListener("click", () => {
+        cambiarVista("historial");
+        cargarHistorial();
     });
 // AUTENTICACIÓN JWT: token únicamente en memoria.
 let tokenSesion = null;
@@ -298,20 +638,36 @@ function cerrarSesion(mensaje = "") {
     versionSesion++;
     tokenSesion = null;
     listaProductos = [];
-    soloStockBajo = false;
+    filtroDisponibilidad.value = "todos";
     productoEditandoId = null;
 
-    carrito = [];
-    mostrarCarrito();
+    buscarVenta.value = "";
+
+    ventaEnProceso = false;
+
+carrito = [];
+
+mostrarCarrito();
     document.getElementById("mensajeVenta").textContent = "";
     solicitudHistorial++;
-mostrarHistorial([]);
+
+listaVentas = [];
+
+limpiarFiltrosHistorial();
+
+actualizarDashboardVentas([]);
 
 document.getElementById("mensajeHistorial").textContent = "";
 document.getElementById("btnActualizarHistorial").disabled = false;
 
     buscador.value = "";
-    formProducto.reset();
+actualizarFiltroTipos();
+filtroTipo.value = "";
+
+document.getElementById("contadorProductos").textContent =
+    "Mostrando 0 de 0 productos";
+
+formProducto.reset();
 
     if (modal.open) modal.close();
 
@@ -321,7 +677,13 @@ document.getElementById("btnActualizarHistorial").disabled = false;
         document.getElementById(id).textContent = "0";
     }
 
-    sidebar.hidden = true;
+    actualizarGraficaInventario([]);
+
+    actualizarIndicadoresInventario([]);
+
+    establecerMenuMovil(false);
+
+sidebar.hidden = true;
     contenido.hidden = true;
     pantallaLogin.hidden = false;
 
@@ -380,6 +742,8 @@ if (!tokenSesion || versionLogin !== versionSesion) return;
 pantallaLogin.hidden = true;
 sidebar.hidden = false;
 contenido.hidden = false;
+
+cambiarVista("dashboard");
         formLogin.reset();
         mensajeLogin.textContent = "";
     } catch (error) {
@@ -395,7 +759,94 @@ document.getElementById("btnLogout").addEventListener("click", () => cerrarSesio
 
 // MODULO DE VENTAS
 
+const buscarVenta = document.getElementById("buscarVenta");
+
+function mostrarCatalogoVenta() {
+
+    const contenedor = document.getElementById("catalogoVenta");
+
+    contenedor.replaceChildren();
+
+    const texto = buscarVenta.value.toLowerCase().trim();
+
+    const productos = listaProductos.filter(p =>
+        p.nombre.toLowerCase().includes(texto) ||
+        p.tipo.toLowerCase().includes(texto)
+    );
+
+    document.getElementById("contadorVenta").textContent =
+        `${productos.length} productos encontrados`;
+
+    if (productos.length === 0) {
+
+        const mensaje = document.createElement("p");
+        mensaje.className = "pos-vacio";
+        mensaje.textContent = "No se encontraron productos.";
+
+        contenedor.appendChild(mensaje);
+        return;
+    }
+
+    productos.forEach(producto => {
+
+        const seleccionado = carrito.find(
+            p => p.productoId === producto.id
+        );
+
+        const disponible = Math.max(
+            0, producto.stock - (seleccionado?.cantidad || 0)
+        );
+
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "pos-producto";
+
+        const tipo = document.createElement("span");
+        tipo.className = "pos-tipo";
+        tipo.textContent = producto.tipo;
+
+        const nombre = document.createElement("h3");
+        nombre.textContent = producto.nombre;
+
+        const precio = document.createElement("strong");
+        precio.className = "pos-precio";
+        precio.textContent = formatoMoneda.format(producto.precio);
+
+        const stock = document.createElement("span");
+
+        stock.className = disponible === 0
+            ? "estado-agotado"
+            : disponible < 10
+                ? "estado-bajo"
+                : "estado-disponible";
+
+        stock.textContent = `${disponible} disponibles`;
+
+        const boton = document.createElement("button");
+
+        boton.type = "button";
+        boton.className = "btn-agregar";
+
+        boton.textContent = disponible > 0
+            ? "+ Agregar"
+            : "Sin unidades disponibles";
+
+        boton.disabled = disponible === 0 || ventaEnProceso;
+
+        boton.addEventListener("click", () => {
+            agregarAlCarrito(producto);
+        });
+
+        tarjeta.append(tipo, nombre, precio, stock, boton);
+
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+buscarVenta.addEventListener("input", mostrarCatalogoVenta);
+
+
 function agregarAlCarrito(producto) {
+    if (ventaEnProceso) return;
 
     const existente = carrito.find(
         p => p.productoId === producto.id
@@ -428,89 +879,160 @@ function agregarAlCarrito(producto) {
     mostrarCarrito();
 }
 
+function sincronizarCarrito() {
+
+    let huboCambios = false;
+
+    carrito = carrito.filter(item => {
+
+        const producto = listaProductos.find(
+            p => p.id === item.productoId
+        );
+
+        if (!producto || producto.stock <= 0) {
+
+            huboCambios = true;
+
+            return false;
+        }
+
+        if (
+            item.precio !== producto.precio ||
+            item.nombre !== producto.nombre
+        ) {
+            item.precio = producto.precio;
+            item.nombre = producto.nombre;
+
+            huboCambios = true;
+        }
+
+        if (item.cantidad > producto.stock) {
+
+            item.cantidad = producto.stock;
+
+            huboCambios = true;
+        }
+
+        return true;
+    });
+
+    if (huboCambios) {
+
+        document.getElementById("mensajeVenta").textContent =
+            "El carrito se actualizó debido a cambios en el inventario.";
+    }
+}
+
+
 function mostrarCarrito() {
 
-    const tabla = document.getElementById("tablaCarrito");
+    const contenedor = document.getElementById("tablaCarrito");
 
-    tabla.innerHTML = "";
+    contenedor.replaceChildren();
 
     let total = 0;
+    let unidades = 0;
+
+    if (carrito.length === 0) {
+
+        const mensaje = document.createElement("p");
+
+        mensaje.className = "pos-vacio";
+        mensaje.textContent = "Tu carrito está vacío.";
+
+        contenedor.appendChild(mensaje);
+    }
 
     carrito.forEach(producto => {
-
-        const fila = document.createElement("tr");
 
         const subtotal = producto.precio * producto.cantidad;
 
         total += subtotal;
+        unidades += producto.cantidad;
 
-        const valores = [
-            producto.nombre,
-            `$${producto.precio.toFixed(2)}`,
-            producto.cantidad,
-            `$${subtotal.toFixed(2)}`
-        ];
+        const elemento = document.createElement("article");
+        elemento.className = "pos-item";
 
-        valores.forEach(valor => {
+        const nombre = document.createElement("h3");
+        nombre.textContent = producto.nombre;
 
-            const celda = document.createElement("td");
+        const precio = document.createElement("p");
+        precio.className = "pos-precio-unitario";
 
-            celda.textContent = valor;
+        precio.textContent =
+            `${formatoMoneda.format(producto.precio)} por unidad`;
 
-            fila.appendChild(celda);
+        const controles = document.createElement("div");
+        controles.className = "pos-controles";
+
+        const btnMenos = document.createElement("button");
+        btnMenos.textContent = "−";
+        btnMenos.className = "btn-cantidad";
+        btnMenos.disabled = ventaEnProceso;
+
+        btnMenos.addEventListener("click", () => {
+            cambiarCantidad(producto.productoId, -1);
         });
 
-const celdaAcciones = document.createElement("td");
+        const cantidad = document.createElement("strong");
+        cantidad.textContent = producto.cantidad;
 
-const btnQuitar = document.createElement("button");
+        const btnMas = document.createElement("button");
+        btnMas.textContent = "+";
+        btnMas.className = "btn-cantidad";
 
-btnQuitar.textContent = "Quitar";
+        const inventario = listaProductos.find(
+            p => p.id === producto.productoId
+        );
 
-btnQuitar.className = "btn-eliminar";
+        btnMas.disabled = ventaEnProceso ||
+            !inventario ||
+            producto.cantidad >= inventario.stock;
 
-btnQuitar.addEventListener("click", () => {
+        btnMas.addEventListener("click", () => {
+            cambiarCantidad(producto.productoId, 1);
+        });
 
-    quitarDelCarrito(producto.productoId);
+        const btnQuitar = document.createElement("button");
 
-});
+        btnQuitar.textContent = "Quitar";
+        btnQuitar.className = "btn-eliminar";
+        btnQuitar.disabled = ventaEnProceso;
 
-const btnMenos = document.createElement("button");
+        btnQuitar.addEventListener("click", () => {
+            quitarDelCarrito(producto.productoId);
+        });
 
-btnMenos.textContent = "-";
-btnMenos.className = "btn-cantidad";
+        controles.append(
+            btnMenos, cantidad, btnMas, btnQuitar
+        );
 
-btnMenos.addEventListener("click", () => {
-    cambiarCantidad(producto.productoId, -1);
-});
+        const importe = document.createElement("strong");
+        importe.className = "pos-subtotal";
+        importe.textContent = formatoMoneda.format(subtotal);
 
-const btnMas = document.createElement("button");
+        elemento.append(nombre, precio, controles, importe);
 
-btnMas.textContent = "+";
-btnMas.className = "btn-cantidad";
-
-btnMas.addEventListener("click", () => {
-    cambiarCantidad(producto.productoId, 1);
-});
-
-celdaAcciones.appendChild(btnMenos);
-celdaAcciones.appendChild(btnMas);
-
-celdaAcciones.appendChild(btnQuitar);
-
-fila.appendChild(celdaAcciones);
-
-        tabla.appendChild(fila);
+        contenedor.appendChild(elemento);
     });
+
+    document.getElementById("cantidadCarrito").textContent =
+        `${unidades} unidades`;
 
     document.getElementById("totalVenta").textContent =
         total.toFixed(2);
 
     document.getElementById("btnConfirmarVenta").disabled =
-        carrito.length === 0;
+        carrito.length === 0 || ventaEnProceso;
+
+    document.getElementById("btnVaciarCarrito").disabled =
+        carrito.length === 0 || ventaEnProceso;
+
+    mostrarCatalogoVenta();
 }
 
 function quitarDelCarrito(productoId) {
-
+    if (ventaEnProceso) return;
     carrito = carrito.filter(
         p => p.productoId !== productoId
     );
@@ -519,7 +1041,7 @@ function quitarDelCarrito(productoId) {
 }
 
 function cambiarCantidad(productoId, cambio) {
-
+    if (ventaEnProceso) return;
     const producto = carrito.find(
         p => p.productoId === productoId
     );
@@ -552,17 +1074,13 @@ function cambiarCantidad(productoId, cambio) {
 document.getElementById("btnVaciarCarrito")
     .addEventListener("click", () => {
 
+        if (ventaEnProceso) return;
+
         carrito = [];
 
         mostrarCarrito();
     });
 
-document.getElementById("menuVentas")
-    .addEventListener("click", () => {
-
-        document.getElementById("seccionVentas")
-            .scrollIntoView({ behavior: "smooth" });
-    });
 
     // REGISTRAR VENTA
 
@@ -589,7 +1107,7 @@ document.getElementById("btnConfirmarVenta")
         };
 
         ventaEnProceso = true;
-        btnConfirmar.disabled = true;
+        mostrarCarrito();
         mensajeVenta.textContent = "Procesando venta...";
 
         try {
@@ -641,9 +1159,14 @@ document.getElementById("btnConfirmarVenta")
             console.error(error);
 
         } finally {
-            ventaEnProceso = false;
-            btnConfirmar.disabled = carrito.length === 0;
-        }
+
+    if (version === versionSesion) {
+
+        ventaEnProceso = false;
+
+        mostrarCarrito();
+    }
+}
     });
 
     // =========================================
@@ -656,6 +1179,7 @@ const formatoMoneda = new Intl.NumberFormat("es-MX", {
 });
 
 let solicitudHistorial = 0;
+let listaVentas = [];
 
 async function cargarHistorial() {
 
@@ -681,7 +1205,11 @@ async function cargarHistorial() {
         if (version !== versionSesion ||
             solicitud !== solicitudHistorial) return;
 
-        mostrarHistorial(ventas);
+        listaVentas = ventas;
+
+actualizarDashboardVentas(listaVentas);
+
+aplicarFiltrosHistorial();
 
         mensaje.textContent = ventas.length === 0
             ? "No hay ventas registradas."
@@ -702,6 +1230,114 @@ async function cargarHistorial() {
             boton.disabled = false;
         }
     }
+}
+
+// RANKING DE PRODUCTOS MAS VENDIDOS
+
+function actualizarRankingProductos(ventas) {
+
+    const contenedor = document.getElementById("rankingProductos");
+
+    contenedor.innerHTML = "";
+
+    const acumulados = new Map();
+
+    ventas.forEach(venta => {
+
+        venta.productos.forEach(producto => {
+
+            const existente = acumulados.get(producto.productoId);
+
+            if (existente) {
+
+                existente.cantidad += producto.cantidad;
+
+            } else {
+
+                acumulados.set(producto.productoId, {
+                    nombre: producto.nombre,
+                    cantidad: producto.cantidad
+                });
+            }
+        });
+    });
+
+    const ranking = Array.from(acumulados.values())
+        .sort((a, b) => b.cantidad - a.cantidad)
+        .slice(0, 5);
+
+    if (ranking.length === 0) {
+
+        const mensaje = document.createElement("p");
+
+        mensaje.textContent = "Sin ventas registradas.";
+
+        contenedor.appendChild(mensaje);
+
+        return;
+    }
+
+    const cantidadMaxima = ranking[0].cantidad;
+
+    ranking.forEach((producto, indice) => {
+
+        const elemento = document.createElement("div");
+
+        const encabezado = document.createElement("div");
+        encabezado.className = "ranking-encabezado";
+
+        const nombre = document.createElement("span");
+
+        nombre.textContent = `${indice + 1}. ${producto.nombre}`;
+
+        const cantidad = document.createElement("strong");
+
+        cantidad.textContent = `${producto.cantidad} uds.`;
+
+        encabezado.append(nombre, cantidad);
+
+        const barra = document.createElement("div");
+        barra.className = "ranking-barra";
+
+        const progreso = document.createElement("div");
+        progreso.className = "ranking-progreso";
+
+        const porcentaje =
+            producto.cantidad / cantidadMaxima * 100;
+
+        progreso.style.width = `${porcentaje}%`;
+
+        barra.appendChild(progreso);
+
+        elemento.append(encabezado, barra);
+
+        contenedor.appendChild(elemento);
+    });
+}
+
+function actualizarDashboardVentas(ventas) {
+
+    const ingresos = ventas.reduce(
+        (total, venta) => total + venta.total, 0
+    );
+
+    const unidades = ventas.reduce(
+        (total, venta) => total + venta.productos.reduce(
+            (cantidad, producto) =>
+                cantidad + producto.cantidad, 0
+        ), 0
+    );
+
+    document.getElementById("dashboardVentas").textContent =
+        ventas.length;
+
+    document.getElementById("dashboardIngresos").textContent =
+        formatoMoneda.format(ingresos);
+
+    document.getElementById("dashboardUnidades").textContent =
+        unidades;
+
+    actualizarRankingProductos(ventas);
 }
 
 function mostrarHistorial(ventas) {
@@ -727,9 +1363,9 @@ function mostrarHistorial(ventas) {
         formatoMoneda.format(ingresos);
 
     document.getElementById("unidadesVendidas").textContent =
-        unidades;
+    unidades;
 
-    ventas.forEach(venta => {
+ventas.forEach(venta => {
 
         const detalle = document.createElement("details");
         detalle.className = "venta-historial";
@@ -802,11 +1438,202 @@ function mostrarHistorial(ventas) {
 document.getElementById("btnActualizarHistorial")
     .addEventListener("click", cargarHistorial);
 
-document.getElementById("menuHistorial")
-    .addEventListener("click", () => {
+    // =========================================
+// FILTROS DEL HISTORIAL DE VENTAS
+// =========================================
 
-        document.getElementById("seccionHistorial")
-            .scrollIntoView({ behavior: "smooth" });
+const fechaInicio = document.getElementById("fechaInicio");
+const fechaFin = document.getElementById("fechaFin");
+const buscarHistorial = document.getElementById("buscarHistorial");
+const ordenHistorial = document.getElementById("ordenHistorial");
 
-        cargarHistorial();
+function obtenerFechaLocal(valor) {
+
+    const fecha = new Date(valor);
+
+    const anio = fecha.getFullYear();
+
+    const mes = String(
+        fecha.getMonth() + 1
+    ).padStart(2, "0");
+
+    const dia = String(
+        fecha.getDate()
+    ).padStart(2, "0");
+
+    return `${anio}-${mes}-${dia}`;
+}
+
+function aplicarFiltrosHistorial() {
+
+    const inicio = fechaInicio.value;
+    const fin = fechaFin.value;
+
+    const texto = buscarHistorial.value
+        .toLowerCase()
+        .trim()
+        .replace(/^#/, "");
+
+    const contador = document.getElementById(
+        "contadorHistorial"
+    );
+
+    if (inicio && fin && inicio > fin) {
+
+        mostrarHistorial([]);
+
+        contador.textContent =
+            "La fecha inicial no puede ser posterior a la final.";
+
+        return;
+    }
+
+    const ventasFiltradas = listaVentas.filter(venta => {
+
+        const fecha = obtenerFechaLocal(venta.fechaVenta);
+
+        const coincideInicio = !inicio || fecha >= inicio;
+
+        const coincideFin = !fin || fecha <= fin;
+
+        const coincideBusqueda =
+            !texto ||
+            String(venta.ventaId).includes(texto) ||
+            venta.productos.some(producto =>
+                producto.nombre.toLowerCase().includes(texto)
+            );
+
+        return coincideInicio &&
+            coincideFin &&
+            coincideBusqueda;
     });
+
+    switch (ordenHistorial.value) {
+
+        case "antiguas":
+
+            ventasFiltradas.sort((a, b) =>
+                new Date(a.fechaVenta) - new Date(b.fechaVenta)
+            );
+
+            break;
+
+        case "mayor":
+
+            ventasFiltradas.sort((a, b) => b.total - a.total);
+
+            break;
+
+        case "menor":
+
+            ventasFiltradas.sort((a, b) => a.total - b.total);
+
+            break;
+
+        default:
+
+            ventasFiltradas.sort((a, b) =>
+                new Date(b.fechaVenta) - new Date(a.fechaVenta)
+            );
+    }
+
+    mostrarHistorial(ventasFiltradas);
+
+    contador.textContent =
+        `Mostrando ${ventasFiltradas.length} de ${listaVentas.length} ventas`;
+
+    if (ventasFiltradas.length === 0) {
+
+        const mensaje = document.createElement("p");
+
+        mensaje.className = "historial-vacio";
+        mensaje.textContent =
+            "No se encontraron ventas con los filtros seleccionados.";
+
+        document.getElementById("listaHistorial")
+            .appendChild(mensaje);
+    }
+}
+
+function limpiarFiltrosHistorial() {
+
+    fechaInicio.value = "";
+    fechaFin.value = "";
+    buscarHistorial.value = "";
+    ordenHistorial.value = "recientes";
+
+    aplicarFiltrosHistorial();
+}
+
+fechaInicio.addEventListener(
+    "change", aplicarFiltrosHistorial
+);
+
+fechaFin.addEventListener(
+    "change", aplicarFiltrosHistorial
+);
+
+buscarHistorial.addEventListener(
+    "input", aplicarFiltrosHistorial
+);
+
+ordenHistorial.addEventListener(
+    "change", aplicarFiltrosHistorial
+);
+
+document.getElementById("btnLimpiarHistorial")
+    .addEventListener("click", limpiarFiltrosHistorial);
+
+    // =========================================
+// MENU RESPONSIVE
+// =========================================
+
+const btnMenuMovil =
+    document.getElementById("btnMenuMovil");
+
+const iconoMenuMovil =
+    document.getElementById("iconoMenuMovil");
+
+function establecerMenuMovil(abierto) {
+
+    sidebar.classList.toggle(
+        "menu-movil-abierto", abierto
+    );
+
+    btnMenuMovil.setAttribute(
+        "aria-expanded", String(abierto)
+    );
+
+    iconoMenuMovil.textContent =
+        abierto ? "✕" : "☰";
+}
+
+btnMenuMovil.addEventListener("click", () => {
+
+    const abierto = sidebar.classList.contains(
+        "menu-movil-abierto"
+    );
+
+    establecerMenuMovil(!abierto);
+});
+
+const pantallaMovil = window.matchMedia(
+    "(max-width: 768px)"
+);
+
+pantallaMovil.addEventListener("change", () => {
+
+    establecerMenuMovil(false);
+});
+
+document.addEventListener("keydown", event => {
+
+    if (
+        event.key === "Escape" &&
+        pantallaMovil.matches &&
+        sidebar.classList.contains("menu-movil-abierto")
+    ) {
+        establecerMenuMovil(false);
+        btnMenuMovil.focus();
+    }
+});

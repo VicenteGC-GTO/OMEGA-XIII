@@ -23,6 +23,18 @@
     </form>
 </section>
 <aside class="sidebar" hidden>
+
+    <button
+        type="button"
+        id="btnMenuMovil"
+        aria-expanded="false"
+        aria-controls="contenidoMenu"
+    >
+        <span>OMEGA XIII</span>
+        <span id="iconoMenuMovil" aria-hidden="true">☰</span>
+    </button>
+
+    <div id="contenidoMenu">
     <div class="brand">
 
     <div class="brand-emblem" id="emblemaBankai">
@@ -69,46 +81,207 @@
     <p id="nombrePortador">Gotei 13</p>
 
 </div>
+    </div>
 </aside>
 <main class="main-content" hidden>
 
     <header class="header">
-        <h1>Dashboard</h1>
-        <p>Resumen general del inventario</p>
-    </header>
+    <h1 id="tituloVista">Dashboard</h1>
+    <p id="descripcionVista">Resumen general del inventario</p>
+</header>
 
-    <section class="cards">
+   <section id="seccionDashboard">
+
+    <div class="cards dashboard-cards">
 
         <div class="card">
+            <span class="indicador-etiqueta">INVENTARIO</span>
             <h3>Total de productos</h3>
             <p id="totalProductos">0</p>
+            <small>Productos registrados</small>
         </div>
 
         <div class="card">
+            <span class="indicador-etiqueta">EXISTENCIAS</span>
             <h3>Existencias totales</h3>
             <p id="totalStock">0</p>
+            <small>Unidades en inventario</small>
         </div>
 
         <div class="card">
+            <span class="indicador-etiqueta">ALERTAS</span>
             <h3>Stock bajo</h3>
             <p id="stockBajo">0</p>
+            <small>Productos con menos de 10 unidades</small>
         </div>
 
-    </section>
-<section class="products-section">
+        <div class="card">
+            <span class="indicador-etiqueta">OPERACIONES</span>
+            <h3>Ventas registradas</h3>
+            <p id="dashboardVentas">0</p>
+            <small>Total de transacciones</small>
+        </div>
 
+        <div class="card">
+            <span class="indicador-etiqueta">FINANZAS</span>
+            <h3>Ingresos totales</h3>
+            <p id="dashboardIngresos">$0.00</p>
+            <small>Ingresos acumulados</small>
+        </div>
+
+        <div class="card">
+            <span class="indicador-etiqueta">RENDIMIENTO</span>
+            <h3>Unidades vendidas</h3>
+            <p id="dashboardUnidades">0</p>
+            <small>Productos comercializados</small>
+        </div>
+
+    </div>
+
+    <div class="dashboard-paneles">
+
+        <article class="dashboard-panel">
+
+            <h2>Estado del inventario</h2>
+            <p>Distribución de productos por disponibilidad</p>
+
+            <div class="grafica-inventario"
+                 id="graficaInventario">
+
+                <div class="grafica-centro">
+                    <strong id="graficaTotal">0</strong>
+                    <span>Productos</span>
+                </div>
+
+            </div>
+
+            <div class="leyenda-inventario">
+
+                <div>
+                    <span class="punto disponible"></span>
+                    <span>Disponibles</span>
+                    <strong id="cantidadDisponibles">0</strong>
+                </div>
+
+                <div>
+                    <span class="punto bajo"></span>
+                    <span>Stock bajo</span>
+                    <strong id="cantidadStockBajo">0</strong>
+                </div>
+
+                <div>
+                    <span class="punto agotado"></span>
+                    <span>Agotados</span>
+                    <strong id="cantidadAgotados">0</strong>
+                </div>
+
+            </div>
+
+        </article>
+
+        <article class="dashboard-panel">
+
+            <h2>Productos más vendidos</h2>
+            <p>Clasificación por unidades vendidas</p>
+
+            <div id="rankingProductos">
+                <p>Sin ventas registradas.</p>
+            </div>
+
+        </article>
+
+    </div>
+
+</section>
+<!-- MODULO DE INVENTARIO -->
+
+<section id="seccionInventario" hidden>
+
+    <div class="cards inventario-cards">
+
+        <div class="card">
+            <span class="indicador-etiqueta">FINANZAS</span>
+            <h3>Valor del inventario</h3>
+            <p id="inventarioValor">$0.00</p>
+        </div>
+
+        <div class="card">
+            <span class="indicador-etiqueta">EXISTENCIAS</span>
+            <h3>Unidades disponibles</h3>
+            <p id="inventarioUnidades">0</p>
+        </div>
+
+        <div class="card">
+            <span class="indicador-etiqueta">ALERTAS</span>
+            <h3>Productos con stock bajo</h3>
+            <p id="inventarioBajo">0</p>
+        </div>
+
+        <div class="card">
+            <span class="indicador-etiqueta">REABASTECIMIENTO</span>
+            <h3>Productos agotados</h3>
+            <p id="inventarioAgotados">0</p>
+        </div>
+
+    </div>
+
+    <div class="inventario-filtros">
+
+        <label for="filtroDisponibilidad">
+            Estado del inventario
+        </label>
+
+        <select id="filtroDisponibilidad">
+            <option value="todos">Todos los productos</option>
+            <option value="disponibles">Disponibles</option>
+            <option value="bajo">Stock bajo</option>
+            <option value="agotados">Agotados</option>
+        </select>
+
+    </div>
+
+</section>
+
+<section class="products-section" id="seccionProductos" hidden>
     <div class="section-header">
         <h2>Lista de productos</h2>
         <button id="btnNuevoProducto">+ Nuevo producto</button>
     </div>
 
-    <div class="search-container">
-    <input
-        type="search"
-        id="buscarProducto" aria-label="Buscar productos"
-        placeholder="Buscar por nombre o tipo..."
-    >
+    <div class="catalogo-filtros">
+
+    <div class="campo-filtro">
+        <label for="buscarProducto">Buscar producto</label>
+
+        <input
+            type="search"
+            id="buscarProducto"
+            placeholder="Buscar por nombre o tipo..."
+        >
+    </div>
+
+    <div class="campo-filtro">
+        <label for="filtroTipo">Tipo de producto</label>
+
+        <select id="filtroTipo">
+            <option value="">Todos los tipos</option>
+        </select>
+    </div>
+
+    <button type="button" id="btnLimpiarFiltros">
+        Limpiar filtros
+    </button>
+
 </div>
+
+<p id="contadorProductos" aria-live="polite">
+    Mostrando 0 de 0 productos
+</p>
+
+    <div class="tabla-responsive"
+     tabindex="0"
+     role="region"
+     aria-label="Tabla de productos">
 
     <table>
         <thead>
@@ -125,49 +298,65 @@
 
         <tbody id="tablaProductos">
         </tbody>
-    </table>
+        </table>
+</div>
 
 </section>
-<section class="products-section" id="seccionVentas">
+<section id="seccionVentas" hidden>
 
-    <div class="section-header">
-        <h2>Carrito de compras</h2>
-    </div>
+    <div class="pos-layout">
 
-    <table>
-        <thead>
-            <tr>
-                <th>Producto</th>
-                <th>Precio</th>
-                <th>Cantidad</th>
-                <th>Subtotal</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
+        <div class="pos-catalogo">
 
-        <tbody id="tablaCarrito">
-        </tbody>
-    </table>
+            <h2>Catálogo de venta</h2>
 
-    <div class="resumen-venta">
+            <input
+                type="search"
+                id="buscarVenta"
+                placeholder="Buscar producto o tipo..."
+                aria-label="Buscar productos para vender"
+            >
 
-        <h3>Total: $<span id="totalVenta">0.00</span></h3>
+            <p id="contadorVenta" aria-live="polite"></p>
 
-        <button type="button" id="btnVaciarCarrito">
-            Vaciar carrito
-        </button>
+            <div id="catalogoVenta" class="pos-productos"></div>
 
-        <button type="button" id="btnConfirmarVenta" disabled>
-            Confirmar venta
-        </button>
+        </div>
 
-        <p id="mensajeVenta" role="status"></p>
+        <div class="pos-carrito">
+
+            <div class="pos-encabezado">
+                <h2>Carrito de compras</h2>
+                <span id="cantidadCarrito">0 unidades</span>
+            </div>
+
+            <div id="tablaCarrito"></div>
+
+            <div class="pos-resumen">
+
+                <span>Total de la venta</span>
+
+                <h3>$<span id="totalVenta">0.00</span></h3>
+
+                <button type="button" id="btnConfirmarVenta" disabled>
+                    Confirmar venta
+                </button>
+
+                <button type="button" id="btnVaciarCarrito">
+                    Vaciar carrito
+                </button>
+
+                <p id="mensajeVenta" role="status"></p>
+
+            </div>
+
+        </div>
 
     </div>
 
 </section>
-<section class="products-section" id="seccionHistorial">
 
+<section class="products-section" id="seccionHistorial" hidden>
     <div class="section-header">
         <h2>Historial de ventas</h2>
 
@@ -175,6 +364,49 @@
             Actualizar historial
         </button>
     </div>
+
+    <div class="historial-filtros">
+
+    <div class="campo-filtro">
+        <label for="fechaInicio">Fecha inicial</label>
+        <input type="date" id="fechaInicio">
+    </div>
+
+    <div class="campo-filtro">
+        <label for="fechaFin">Fecha final</label>
+        <input type="date" id="fechaFin">
+    </div>
+
+    <div class="campo-filtro">
+        <label for="buscarHistorial">Buscar venta</label>
+        <input
+            type="search"
+            id="buscarHistorial"
+            placeholder="Producto o número de venta..."
+        >
+    </div>
+
+    <div class="campo-filtro">
+        <label for="ordenHistorial">Ordenar por</label>
+
+        <select id="ordenHistorial">
+            <option value="recientes">Más recientes</option>
+            <option value="antiguas">Más antiguas</option>
+            <option value="mayor">Mayor importe</option>
+            <option value="menor">Menor importe</option>
+        </select>
+    </div>
+
+    <button type="button" id="btnLimpiarHistorial">
+        Limpiar filtros
+    </button>
+
+</div>
+
+<p id="contadorHistorial" aria-live="polite">
+    Mostrando 0 de 0 ventas
+</p>
+
 
     <div class="resumen-historial">
 
