@@ -1,6 +1,6 @@
-# OMEGA XIII — Inventory Management System
+# OMEGA XIII — Inventory & Sales Management System
 
-Sistema de gestión de inventario desarrollado con ASP.NET Core Web API, SQL Server y una interfaz web personalizada inspirada en el anime Bleach.
+Sistema de gestión de inventario y ventas desarrollado con ASP.NET Core Web API, SQL Server y una interfaz web personalizada inspirada en el anime Bleach.
 
 ## Capturas de pantalla
 
@@ -24,17 +24,41 @@ El sistema cuenta con 21 temáticas visuales dinámicas, con paletas de colores,
 |---|---|
 | ![Tema dorado](docs/screenshots/tema-dorado.webp) | ![Tema Byakuya](docs/screenshots/tema-byakuya.webp) |
 
-
 ## Características
+
+### Gestión de inventario
 
 - Registro, consulta, actualización y eliminación de productos.
 - Dashboard con indicadores de inventario.
-- Búsqueda de productos y alertas de stock bajo.
+- Búsqueda y filtrado de productos.
+- Alertas de stock bajo.
+- Actualización automática de existencias.
+
+### Gestión de ventas
+
+- Carrito de compras.
+- Modificación de cantidades y eliminación de productos del carrito.
+- Cálculo automático de importes.
+- Registro de ventas con múltiples productos.
+- Validación de existencias disponibles.
+- Agrupación de productos duplicados.
+- Descuento automático de inventario.
+- Transacciones de base de datos.
+- Rollback ante errores durante una venta.
+- Historial de ventas con detalles por producto.
+- Indicadores de ingresos, ventas y unidades vendidas.
+- Conservación del precio unitario registrado en cada venta.
+
+### Seguridad y calidad
+
 - Autenticación y autorización mediante JWT.
+- Protección de endpoints.
+- Gestión de credenciales mediante User Secrets.
 - Validación de reglas de negocio.
 - Manejo centralizado de excepciones.
+- Programación asíncrona.
 - Interfaz responsiva con 21 temáticas visuales.
-- 27 pruebas automatizadas con xUnit.
+- 37 pruebas automatizadas con xUnit.
 
 ## Tecnologías utilizadas
 
@@ -45,73 +69,169 @@ El sistema cuenta con 21 temáticas visuales dinámicas, con paletas de colores,
 | ASP.NET Core Web API | Backend y servicios REST |
 | Entity Framework Core | Acceso a datos |
 | SQL Server | Persistencia de información |
+| LINQ | Consultas y transformación de datos |
 | JWT | Autenticación y autorización |
 | HTML, CSS y JavaScript | Frontend |
 | xUnit | Pruebas automatizadas |
-| Git | Control de versiones |
+| EF Core InMemory | Pruebas aisladas |
+| SQLite | Pruebas relacionales y transaccionales |
+| Git y GitHub | Control de versiones |
 
 ## Arquitectura
 
 El proyecto utiliza una arquitectura por capas, separando las responsabilidades de presentación, lógica de negocio y acceso a datos.
 
-Frontend
-    |
-    v
-Controllers
-    |
-    v
-Services / Interfaces
-    |
-    v
-Entity Framework Core
-    |
-    v
-SQL Server
+```text
+Frontend (HTML, CSS y JavaScript)
+              |
+              v
+       REST API / JWT
+              |
+              v
+         Controllers
+              |
+              v
+     Services / Interfaces
+              |
+              v
+     Entity Framework Core
+              |
+              v
+          SQL Server
 ```
 
-Se utilizan principios SOLID, inyección de dependencias, DTOs y programación asíncrona mediante async/await.
+Se aplican principios SOLID, inyección de dependencias, DTOs, interfaces y programación asíncrona mediante async/await.
+
+## Flujo de registro de ventas
+
+```mermaid
+flowchart TD
+    A[Carrito de compras] --> B[POST /ventas]
+    B --> C[Iniciar transacción]
+    C --> D[Validar productos y existencias]
+    D --> E{Datos válidos}
+    E -->|No| F[Rollback]
+    E -->|Sí| G[Registrar venta]
+    G --> H[Descontar existencias]
+    H --> I[Guardar detalles]
+    I --> J{Operación exitosa}
+    J -->|No| F
+    J -->|Sí| K[Commit]
+    K --> L[Actualizar inventario e historial]
+    F --> M[Informar error]
+```
+
+El módulo utiliza transacciones para garantizar la atomicidad de las operaciones. Si ocurre un error durante el registro, los cambios realizados dentro de la transacción se revierten.
+
+La actualización condicional de existencias mediante ExecuteUpdateAsync ayuda a evitar que el inventario alcance valores negativos.
 
 ## Estructura del proyecto
 
-PruebaOmega/
+```text
+OMEGA-XIII/
 ├── DotNetWebApiSample/
 │   ├── Controllers/
+│   │   ├── AuthController.cs
+│   │   ├── ProductosController.cs
+│   │   └── VentasController.cs
 │   ├── DTOs/
 │   ├── Data/
+│   │   └── AppDbContext.cs
 │   ├── Middleware/
 │   ├── Models/
+│   │   ├── Producto.cs
+│   │   ├── Venta.cs
+│   │   └── DetalleVenta.cs
 │   ├── Services/
+│   │   ├── IProductoService.cs
+│   │   ├── ProductoService.cs
+│   │   ├── IVentaService.cs
+│   │   └── VentaService.cs
 │   ├── wwwroot/
-│   ├── ProductosController.cs
 │   ├── Program.cs
 │   └── appsettings.json
 ├── OmegaXIII.Tests/
+├── docs/
+│   └── screenshots/
 ├── .gitignore
 └── README.md
+```
 
 ## Endpoints de la API
 
-| Método | Endpoint | Descripción |
-|---|---|---|
-| POST | /auth/login | Iniciar sesión |
-| GET | /productos | Consultar productos |
-| GET | /productos/{id} | Consultar un producto |
-| POST | /productos | Registrar un producto |
-| PUT | /productos/{id} | Actualizar un producto |
-| DELETE | /productos/{id} | Eliminar un producto |
+| Método | Endpoint | Descripción | JWT |
+|---|---|---|---|
+| POST | /auth/login | Iniciar sesión | No |
+| GET | /productos | Consultar productos | Sí |
+| GET | /productos/{id} | Consultar un producto | Sí |
+| POST | /productos | Registrar un producto | Sí |
+| PUT | /productos/{id} | Actualizar un producto | Sí |
+| DELETE | /productos/{id} | Eliminar un producto | Sí |
+| POST | /ventas | Registrar una venta | Sí |
+| GET | /ventas | Consultar historial de ventas | Sí |
 
-Los endpoints de productos requieren un token JWT válido.
+### Ejemplo de registro de venta
+
+POST /ventas
+
+```json
+{
+    "productos": [
+        {
+            "productoId": 1,
+            "cantidad": 2
+        },
+        {
+            "productoId": 2,
+            "cantidad": 1
+        }
+    ]
+}
+```
+
+La API valida las cantidades y existencias, obtiene los precios desde la base de datos y registra la operación dentro de una transacción.
+
+## Modelo de base de datos
+
+```mermaid
+erDiagram
+    PRODUCTOS ||--o{ DETALLE_VENTA : contiene
+    VENTAS ||--o{ DETALLE_VENTA : incluye
+
+    PRODUCTOS {
+        int ProductoId PK
+        string Nombre
+        string Tipo
+        decimal Precio
+        int Stock
+    }
+
+    VENTAS {
+        int VentaId PK
+        datetime FechaVenta
+    }
+
+    DETALLE_VENTA {
+        int DetalleVentaId PK
+        int VentaId FK
+        int ProductoId FK
+        int Cantidad
+        decimal PrecioUnitario
+    }
+```
+
+El importe total de cada venta se calcula a partir de sus detalles, multiplicando las cantidades por los precios unitarios registrados.
 
 ## Requisitos
 
-- SDK de .NET 10.
+- SDK de .NET 10 o compatible.
 - SQL Server.
 - Git.
 - Visual Studio Code o Visual Studio.
 
 ## Configuración de la base de datos
 
-Ejecutar las siguientes instrucciones en SQL Server:
+Ejecutar las siguientes instrucciones en SQL Server para una instalación nueva:
 
 ```sql
 CREATE DATABASE OMEGA_XIII;
@@ -128,12 +248,36 @@ CREATE TABLE dbo.Productos (
     Stock INT NOT NULL
 );
 
-Ajustar la cadena de conexión en appsettings.json según el entorno local.
+CREATE TABLE dbo.Ventas (
+    VentaId INT IDENTITY(1,1) PRIMARY KEY,
+    FechaVenta DATETIME2 NOT NULL
+        DEFAULT SYSDATETIME()
+);
+
+CREATE TABLE dbo.DetalleVenta (
+    DetalleVentaId INT IDENTITY(1,1) PRIMARY KEY,
+    VentaId INT NOT NULL,
+    ProductoId INT NOT NULL,
+    Cantidad INT NOT NULL,
+    PrecioUnitario DECIMAL(10,2) NOT NULL,
+
+    CONSTRAINT FK_DetalleVenta_Ventas
+        FOREIGN KEY (VentaId)
+        REFERENCES dbo.Ventas(VentaId),
+
+    CONSTRAINT FK_DetalleVenta_Productos
+        FOREIGN KEY (ProductoId)
+        REFERENCES dbo.Productos(ProductoId)
+);
+```
+
+Ajustar la cadena de conexión en appsettings.json según el entorno local. Si contiene credenciales, utilizar User Secrets o variables de entorno.
 
 ## Configuración de autenticación
 
 Desde la carpeta DotNetWebApiSample, configurar las credenciales de desarrollo mediante User Secrets.
 
+```powershell
 dotnet user-secrets init
 
 dotnet user-secrets set "Auth:Usuario" "admin"
@@ -152,14 +296,17 @@ Remove-Variable key
 
 No incluir credenciales reales ni claves privadas en el repositorio.
 
+La autenticación actual está diseñada para un entorno de desarrollo y demostración.
+
 ## Ejecutar la aplicación
 
 Desde la raíz del repositorio:
 
+```powershell
 cd DotNetWebApiSample
 dotnet restore
 dotnet run
-
+```
 
 Abrir en el navegador la dirección indicada en la terminal.
 
@@ -167,32 +314,64 @@ Abrir en el navegador la dirección indicada en la terminal.
 
 Desde la raíz del repositorio:
 
+```powershell
 dotnet test OmegaXIII.Tests/OmegaXIII.Tests.csproj
+```
 
-Resultado verificado:
+### Resultados verificados
 
-- Total: 27 pruebas.
-- Aprobadas: 27.
+| Categoría | Pruebas superadas |
+|---|---:|
+| Modelo de productos | 6 |
+| Servicio de productos | 16 |
+| Autenticación JWT | 5 |
+| Servicio de ventas | 10 |
+| Total | 37 |
+
+- Total: 37 pruebas.
+- Superadas: 37.
 - Fallidas: 0.
+- Omitidas: 0.
+- Tiempo de ejecución registrado: 4.8 segundos.
 
-Las pruebas incluyen validaciones de negocio, operaciones CRUD del servicio, escenarios negativos e integración HTTP con autenticación JWT.
+### Escenarios de ventas comprobados
 
-Se utiliza Entity Framework Core InMemory para aislar las pruebas de la base de datos real.
+- Registro de ventas válidas.
+- Descuento correcto de existencias.
+- Rechazo de stock insuficiente.
+- Rechazo de productos inexistentes.
+- Rechazo de cantidades negativas.
+- Rechazo de ventas vacías.
+- Agrupación de productos duplicados.
+- Rollback ante errores durante el registro.
+- Consulta del historial.
+- Cálculo correcto de importes.
+
+Se utiliza Entity Framework Core InMemory para las pruebas aisladas de productos y autenticación, y SQLite en memoria para las pruebas relacionales del módulo de ventas.
+
+Las bases de datos de pruebas son independientes de la base de datos real.
+
+El porcentaje de pruebas superadas no representa una medición de cobertura de código.
 
 ## Mejoras futuras
 
 - Gestión de usuarios y roles persistentes.
 - Almacenamiento seguro de contraseñas mediante hashing.
 - Pruebas de integración con SQL Server.
+- Pruebas de concurrencia en ventas.
+- Paginación y filtrado del historial.
+- Reportes de ventas por periodo.
+- Exportación de información.
 - Medición de cobertura de código.
 - Automatización CI/CD.
 - Pruebas de expiración de tokens.
+- Despliegue en la nube.
 
 ## Autor
 
 Vicente Gordillo
 
-Proyecto de portafolio orientado al desarrollo backend con C# y .NET.
+Proyecto de portafolio orientado al desarrollo backend con C# y .NET, integración de bases de datos relacionales y desarrollo de aplicaciones web.
 
 ## Aviso
 
